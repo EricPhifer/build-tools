@@ -158,7 +158,7 @@ function next() {
         :badge="composition.usesDonations ? undefined : 'No Donation block on any page'"
       >
         <template #later>
-          Until the keys are set, the Donation block shows "Online giving is not available right now" when someone tries to give.
+          Until the secret key is set, the Donation block shows "Online giving opens soon" in place of the form (the client can word the line under it in the Studio).
           The webhook settings are in the project's README under Donations.
         </template>
 
@@ -177,7 +177,7 @@ function next() {
         <label class="block mb-5">
           <span class="block text-xs font-medium mb-1.5" :style="labelStyle">Secret Key <span class="font-mono opacity-60">STRIPE_SECRET_KEY</span></span>
           <input :value="env.stripeSecretKey" @input="update('stripeSecretKey', ($event.target as HTMLInputElement).value)" type="text" placeholder="rk_test_... or rk_live_..." :class="inputClass" :style="inputStyle" />
-          <span class="block text-xs mt-1" :style="hintStyle">If blank: the Donation block shows "Online giving is not available right now".</span>
+          <span class="block text-xs mt-1" :style="hintStyle">If blank: the Donation block shows "Online giving opens soon" in place of the form.</span>
         </label>
 
         <!-- 2. Webhook -->
