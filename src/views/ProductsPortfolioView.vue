@@ -1,20 +1,23 @@
 <script setup lang="ts">
-import { ref } from 'vue'
+import { ref, computed } from 'vue'
 import { useRouter } from 'vue-router'
 import { Globe, Database, LayoutDashboard, ExternalLink, Trash2, FolderOpen, Download, ListChecks, RefreshCw } from 'lucide-vue-next'
 import { useWorkflowStore } from '../stores/workflow'
 import { useCompositionStore } from '../stores/composition'
 import type { PortfolioStatus } from '../types/registry'
+import { deployPhasesFromBuildConfig, deployProgress } from '../data/deployChecklist'
 
 const workflow    = useWorkflowStore()
 const composition = useCompositionStore()
 const router      = useRouter()
 
-const TOTAL_FINALIZE_ITEMS = 46
-
-function finalizeCount(entry: typeof workflow.savedPortfolio[0]): number {
-  return Object.values(entry.finalizeProgress ?? {}).filter(Boolean).length
-}
+// Each project's checklist depends on its config (env vars, tier, migration, donations)
+const progressById = computed(() => Object.fromEntries(
+  workflow.savedPortfolio.map(entry => [
+    entry.id,
+    deployProgress(deployPhasesFromBuildConfig(entry.buildConfigJson), entry.finalizeProgress ?? {})
+  ])
+))
 
 const confirmingDelete = ref<string | null>(null)
 
@@ -78,7 +81,7 @@ function reexportConfig(entry: typeof workflow.savedPortfolio[0]) {
 </script>
 
 <template>
-  <div class="p-6 lg:p-8 max-w-6xl">
+  <div class="p-6 lg:p-8 max-w-[2400px]">
     <div class="mb-8">
       <h1 class="text-2xl font-bold" :style="{ color: 'var(--theme-text-primary)' }">Project Portfolio</h1>
       <p class="mt-1" :style="{ color: 'var(--theme-text-secondary)' }">
@@ -116,7 +119,7 @@ function reexportConfig(entry: typeof workflow.savedPortfolio[0]) {
     </div>
 
     <!-- Project cards -->
-    <div v-else class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6">
+    <div v-else class="grid grid-cols-[repeat(auto-fill,minmax(min(100%,20rem),1fr))] gap-6">
       <div
         v-for="entry in workflow.savedPortfolio"
         :key="entry.id"
@@ -199,60 +202,76 @@ function reexportConfig(entry: typeof workflow.savedPortfolio[0]) {
           </a>
         </div>
 
-        <!-- Card footer -->
-        <div
-          class="px-4 py-3 border-t flex items-center gap-2"
-          :style="{ borderColor: 'var(--theme-border)' }"
-        >
-          <span class="text-xs flex-1" :style="{ color: 'var(--theme-text-muted)' }">
-            {{ formatDate(entry.completedAt) }}
-          </span>
-          <!-- Finalize progress -->
-          <button
-            @click="router.push(`/finalize?entryId=${entry.id}`)"
-            class="flex items-center gap-1.5 text-xs px-2.5 py-1 rounded-lg transition-colors hover:bg-(--theme-bg-hover)"
-            :style="{
-              color: finalizeCount(entry) === TOTAL_FINALIZE_ITEMS
-                ? 'var(--theme-success)'
-                : 'var(--theme-text-secondary)'
-            }"
-            :title="`Deployment checklist: ${finalizeCount(entry)}/${TOTAL_FINALIZE_ITEMS} complete`"
-          >
-            <ListChecks class="w-3.5 h-3.5" />
-            {{ finalizeCount(entry) === 0 ? 'Deploy' : `${finalizeCount(entry)}/${TOTAL_FINALIZE_ITEMS}` }}
-          </button>
-          <button
-            v-if="entry.buildConfigJson"
-            @click="reexportConfig(entry)"
-            class="flex items-center gap-1.5 text-xs px-2.5 py-1 rounded-lg transition-colors hover:bg-(--theme-bg-hover)"
-            :style="{ color: 'var(--theme-text-secondary)' }"
-            title="Re-download build config JSON"
-          >
-            <Download class="w-3.5 h-3.5" />
-            Export
-          </button>
-          <button
-            v-if="entry.buildConfigJson"
-            @click="reopenProject(entry)"
-            class="flex items-center gap-1.5 text-xs px-2.5 py-1 rounded-lg transition-colors hover:bg-(--theme-bg-hover)"
-            :style="{ color: 'var(--theme-primary)' }"
-            title="Re-open project in extend mode to add new pages or dashboard items"
-          >
-            <RefreshCw class="w-3.5 h-3.5" />
-            Re-open
-          </button>
-          <button
-            @click="handleDelete(entry.id)"
-            class="flex items-center gap-1.5 text-xs px-2.5 py-1 rounded-lg transition-colors"
-            :style="{
-              color: confirmingDelete === entry.id ? 'var(--theme-danger)' : 'var(--theme-text-muted)',
-              backgroundColor: confirmingDelete === entry.id ? 'var(--theme-danger-light)' : 'transparent'
-            }"
-            :title="confirmingDelete === entry.id ? 'Click again to confirm deletion' : 'Delete project'"
-          >
-            <Trash2 class="w-3.5 h-3.5" />
-            {{ confirmingDelete === entry.id ? 'Confirm?' : 'Delete' }}
-          </button>
+        <!-- Card footer: checklist progress and date, then actions -->
+        <div class="px-4 py-3 border-t space-y-2" :style="{ borderColor: 'var(--theme-border)' }">
+          <div class="flex items-center gap-3">
+            <button
+              @click="router.push(`/finalize?entryId=${entry.id}`)"
+              class="flex-1 min-w-0 flex items-center gap-2 text-xs px-2.5 py-1.5 -mx-2.5 rounded-lg transition-colors hover:bg-(--theme-bg-hover)"
+              :style="{
+                color: progressById[entry.id]?.done === progressById[entry.id]?.total
+                  ? 'var(--theme-success)'
+                  : 'var(--theme-text-secondary)'
+              }"
+              :title="`Deployment checklist: ${progressById[entry.id]?.done}/${progressById[entry.id]?.total} complete`"
+            >
+              <ListChecks class="w-3.5 h-3.5 shrink-0" />
+              <span
+                class="flex-1 h-1.5 rounded-full overflow-hidden"
+                :style="{ backgroundColor: 'var(--theme-bg-tertiary)' }"
+              >
+                <span
+                  class="block h-full rounded-full"
+                  :style="{
+                    width: `${progressById[entry.id]?.total ? (100 * progressById[entry.id]!.done) / progressById[entry.id]!.total : 0}%`,
+                    backgroundColor: progressById[entry.id]?.done === progressById[entry.id]?.total
+                      ? 'var(--theme-success)'
+                      : 'var(--theme-primary)'
+                  }"
+                />
+              </span>
+              <span class="whitespace-nowrap tabular-nums">
+                {{ progressById[entry.id]?.done }}/{{ progressById[entry.id]?.total }}
+              </span>
+            </button>
+            <span class="text-xs whitespace-nowrap shrink-0" :style="{ color: 'var(--theme-text-muted)' }">
+              {{ formatDate(entry.completedAt) }}
+            </span>
+          </div>
+          <div class="flex items-center gap-1 -mx-2.5">
+            <button
+              v-if="entry.buildConfigJson"
+              @click="reexportConfig(entry)"
+              class="flex items-center gap-1.5 text-xs px-2.5 py-1 rounded-lg whitespace-nowrap transition-colors hover:bg-(--theme-bg-hover)"
+              :style="{ color: 'var(--theme-text-secondary)' }"
+              title="Re-download build config JSON"
+            >
+              <Download class="w-3.5 h-3.5" />
+              Export
+            </button>
+            <button
+              v-if="entry.buildConfigJson"
+              @click="reopenProject(entry)"
+              class="flex items-center gap-1.5 text-xs px-2.5 py-1 rounded-lg whitespace-nowrap transition-colors hover:bg-(--theme-bg-hover)"
+              :style="{ color: 'var(--theme-primary)' }"
+              title="Re-open project in extend mode to add new pages or dashboard items"
+            >
+              <RefreshCw class="w-3.5 h-3.5" />
+              Re-open
+            </button>
+            <button
+              @click="handleDelete(entry.id)"
+              class="ml-auto flex items-center gap-1.5 text-xs px-2.5 py-1 rounded-lg whitespace-nowrap transition-colors hover:bg-(--theme-bg-hover)"
+              :style="{
+                color: confirmingDelete === entry.id ? 'var(--theme-danger)' : 'var(--theme-text-muted)',
+                backgroundColor: confirmingDelete === entry.id ? 'var(--theme-danger-light)' : undefined
+              }"
+              :title="confirmingDelete === entry.id ? 'Click again to confirm deletion' : 'Delete project'"
+            >
+              <Trash2 class="w-3.5 h-3.5" />
+              {{ confirmingDelete === entry.id ? 'Confirm?' : 'Delete' }}
+            </button>
+          </div>
         </div>
       </div>
     </div>

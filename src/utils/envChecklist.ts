@@ -28,7 +28,7 @@ export const ENV_SITE_LABELS: Record<EnvSite, string> = {
 }
 
 // The subset of the export this needs
-interface ChecklistConfig {
+export interface ChecklistConfig {
   client?: { domain?: string | null } | null
   project?: { bundle?: string | null; businessType?: string | null } | null
   auth?: { enabled?: boolean } | null
@@ -38,6 +38,12 @@ interface ChecklistConfig {
     useGoogleAnalytics?: boolean
     profile?: string
   } | null
+}
+
+/** A page in the exported config uses the Donation block. */
+export function configUsesDonations(config: ChecklistConfig): boolean {
+  return (config.site?.pages ?? []).some((page) =>
+    Object.values(page.slots ?? {}).some((blocks) => (blocks ?? []).some((b) => b?.id === 'block-donation')))
 }
 
 export function buildEnvChecklist(config: ChecklistConfig): EnvVarItem[] {
@@ -89,9 +95,7 @@ export function buildEnvChecklist(config: ChecklistConfig): EnvVarItem[] {
   }
 
   // Donation section, any tier: the client's own Stripe account
-  const usesDonations = (config.site?.pages ?? []).some((page) =>
-    Object.values(page.slots ?? {}).some((blocks) => (blocks ?? []).some((b) => b?.id === 'block-donation')))
-  if (usesDonations) {
+  if (configUsesDonations(config)) {
     add('website', 'STRIPE_SECRET_KEY', 'functions', true, "the client's Stripe → Developers → API keys → restricted key (Checkout Sessions, Products, Prices: Write)")
     add('website', 'STRIPE_WEBHOOK_SECRET', 'functions', true, `the client's Stripe → Webhooks → Add destination: your account, Snapshot payload, https://${domain}/api/donation-webhook, events checkout.session.completed, checkout.session.async_payment_succeeded, invoice.paid (test mode: its own webhook on the staging URL)`)
     add('website', 'DONATION_ORG_NAME', 'functions', false, 'legal name on the donor receipt (defaults to the business name)', true)
