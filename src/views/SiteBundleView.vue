@@ -1,64 +1,34 @@
 <script setup lang="ts">
 import { ref } from 'vue'
 import { useRouter } from 'vue-router'
-import { ArrowLeft, ArrowRight, Check, FlaskConical, Loader2 } from 'lucide-vue-next'
+import { ArrowLeft, ArrowRight, Check, FlaskConical } from 'lucide-vue-next'
 import { useCompositionStore } from '../stores/composition'
 import { useWorkflowStore } from '../stores/workflow'
-import { useClientApi } from '../composables/useClientApi'
+import type { BundleType } from '../types/registry'
 
 const router = useRouter()
 const composition = useCompositionStore()
 const workflow = useWorkflowStore()
-const clientApi = useClientApi()
 
-const projectModeLoading = ref(false)
-const projectModeError = ref<string | null>(null)
+// A side project is built under the client chosen in Client Setup (its owner), with that
+// step's name, domain and brand kit; it only changes what the later steps require
+const sideProject = ref(composition.siteBuilder.projectMode)
 
-function selectStarter() {
-  composition.setProjectMode(false)
-  composition.setBundle('starter')
+function toggleSideProject() {
+  sideProject.value = !sideProject.value
+  composition.setProjectMode(sideProject.value)
+}
+
+function selectBundle(bundle: BundleType) {
+  composition.setProjectMode(sideProject.value)
+  composition.setBundle(bundle)
   router.push('/site/type')
 }
 
-function selectFoundation() {
-  composition.setProjectMode(false)
-  composition.setBundle('foundation')
-  router.push('/site/type')
-}
-
-function selectEnrich() {
-  composition.setProjectMode(false)
-  composition.setBundle('enrich')
-  router.push('/site/type')
-}
-
-function selectGrowth() {
-  composition.setProjectMode(false)
-  composition.setBundle('growth')
-  router.push('/site/type')
-}
-
-async function selectProjectMode() {
-  projectModeLoading.value = true
-  projectModeError.value = null
-  try {
-    const results = await clientApi.searchClients('Phifer Web Solutions')
-    const match = results[0] ?? null
-    if (!match) {
-      projectModeError.value = 'Could not load Phifer Web Solutions record. Check your connection.'
-      return
-    }
-    workflow.setClient(match)
-    workflow.saveClient(match)
-    composition.setProjectMode(true)
-    composition.setBundle('foundation')
-    router.push('/site/type')
-  } catch {
-    projectModeError.value = 'Failed to load client record. Try again.'
-  } finally {
-    projectModeLoading.value = false
-  }
-}
+const selectStarter    = () => selectBundle('starter')
+const selectFoundation = () => selectBundle('foundation')
+const selectEnrich     = () => selectBundle('enrich')
+const selectGrowth     = () => selectBundle('growth')
 </script>
 
 <template>
@@ -80,6 +50,38 @@ async function selectProjectMode() {
         Choose the service tier for this project.
       </p>
     </div>
+
+    <!-- Side project (Project Mode) -->
+    <button
+      type="button"
+      role="switch"
+      :aria-checked="sideProject"
+      @click="toggleSideProject"
+      class="w-full p-4 rounded-xl border-2 mb-6 flex items-start gap-3 text-left transition-colors"
+      :style="sideProject
+        ? { borderColor: 'var(--theme-warning)', backgroundColor: 'var(--theme-warning-light)' }
+        : { borderColor: 'var(--theme-border)', backgroundColor: 'var(--theme-bg-card)' }"
+    >
+      <FlaskConical class="w-5 h-5 shrink-0 mt-0.5" :style="{ color: sideProject ? 'var(--theme-warning)' : 'var(--theme-text-muted)' }" />
+      <span class="flex-1">
+        <span class="block font-semibold" :style="{ color: 'var(--theme-text-primary)' }">Side project (Project Mode)</span>
+        <span class="block text-sm mt-0.5" :style="{ color: 'var(--theme-text-secondary)' }">
+          One of your own projects, built under
+          <strong :style="{ color: 'var(--theme-text-primary)' }">{{ workflow.clientInfo?.name ?? 'the client from Client Setup' }}</strong>
+          with that step's name, domain and brand kit. A Stripe customer and the Content Kit become optional,
+          and client hand-off steps are skipped. Then choose a tier below.
+        </span>
+      </span>
+      <span
+        class="w-10 h-6 rounded-full shrink-0 mt-0.5 p-0.5 transition-colors"
+        :style="{ backgroundColor: sideProject ? 'var(--theme-warning)' : 'var(--theme-bg-tertiary)' }"
+      >
+        <span
+          class="block w-5 h-5 rounded-full bg-white shadow transition-transform"
+          :class="sideProject ? 'translate-x-4' : ''"
+        />
+      </span>
+    </button>
 
     <div class="space-y-4 mb-8">
       <!-- Foundation -->
@@ -163,39 +165,6 @@ async function selectProjectMode() {
             </ul>
           </div>
           <ArrowRight class="w-5 h-5 shrink-0 ml-4 mt-1" :style="{ color: 'var(--theme-text-muted)' }" />
-        </div>
-      </div>
-
-      <!-- Project Mode -->
-      <div
-        class="p-5 rounded-xl border-2 cursor-pointer transition-all hover:shadow-sm"
-        :class="projectModeLoading ? 'opacity-70 cursor-wait' : ''"
-        :style="{ borderColor: 'var(--theme-warning)', backgroundColor: 'var(--theme-warning-light)' }"
-        @click="!projectModeLoading && selectProjectMode()"
-      >
-        <div class="flex items-start justify-between">
-          <div class="flex-1">
-            <div class="flex items-center gap-2 mb-1">
-              <span class="font-bold text-lg" :style="{ color: 'var(--theme-text-primary)' }">Project Mode</span>
-              <span
-                class="text-xs font-semibold px-2 py-0.5 rounded-full flex items-center gap-1"
-                :style="{ backgroundColor: 'var(--theme-warning)', color: 'var(--theme-text-inverse)' }"
-              >
-                <FlaskConical class="w-3 h-3" />
-                Internal
-              </span>
-            </div>
-            <p class="text-sm" :style="{ color: 'var(--theme-text-secondary)' }">
-              Build for Phifer Web Solutions. Loads the internal client record and runs the full Foundation flow with a Project Mode badge.
-            </p>
-            <p v-if="projectModeError" class="text-xs mt-2 font-medium" :style="{ color: 'var(--theme-danger)' }">
-              {{ projectModeError }}
-            </p>
-          </div>
-          <div class="shrink-0 ml-4 mt-1">
-            <Loader2 v-if="projectModeLoading" class="w-5 h-5 animate-spin" :style="{ color: 'var(--theme-warning)' }" />
-            <ArrowRight v-else class="w-5 h-5" :style="{ color: 'var(--theme-warning)' }" />
-          </div>
         </div>
       </div>
 

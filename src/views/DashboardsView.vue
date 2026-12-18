@@ -937,7 +937,11 @@ const inputStyle = {
 
         <!-- BILLING TAB -->
         <template v-else-if="activeTab === 'billing'">
-          <p class="text-xs" :style="{ color: 'var(--theme-text-muted)' }">Configure the billing page that connects to Stripe Customer Portal. This page is always present on the client dashboard.</p>
+          <p v-if="composition.siteBuilder.projectMode" class="text-xs" :style="{ color: 'var(--theme-text-muted)' }">
+            Side project: the Billing page is optional. Leave the Stripe Customer ID blank and the dashboard is built without it.
+            <strong :style="{ color: 'var(--theme-text-primary)' }">{{ composition.billingEnabled ? 'Billing page included.' : 'Billing page left out.' }}</strong>
+          </p>
+          <p v-else class="text-xs" :style="{ color: 'var(--theme-text-muted)' }">Configure the billing page that connects to Stripe Customer Portal. This page is always present on the client dashboard.</p>
           <div class="space-y-3">
             <div>
               <label class="block text-xs font-medium mb-1" :style="{ color: 'var(--theme-text-secondary)' }">Stripe Customer ID</label>
@@ -948,7 +952,7 @@ const inputStyle = {
                 :class="inputClass"
                 :style="inputStyle"
               />
-              <p class="text-xs mt-1" :style="{ color: 'var(--theme-text-muted)' }">From Stripe Dashboard or the client record in your admin tool. Required for the billing page to function.</p>
+              <p class="text-xs mt-1" :style="{ color: 'var(--theme-text-muted)' }">From Stripe Dashboard or the client record in your admin tool. {{ composition.siteBuilder.projectMode ? 'Only needed if this side project bills through Stripe.' : 'Required for the billing page to function.' }}</p>
             </div>
 
             <div class="pt-1 border-t" :style="{ borderColor: 'var(--theme-border)' }">

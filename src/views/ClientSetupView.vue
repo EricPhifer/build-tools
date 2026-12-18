@@ -795,7 +795,7 @@ onMounted(() => {
               }"
             />
             <p class="text-xs mt-1" :style="{ color: 'var(--theme-text-muted)' }">
-              Used everywhere the site, studio and dashboard show the name. Blank = Client Name.
+              Used everywhere the site, studio and dashboard show the name. Blank = Client Name. For a side project, its own name (Client Name stays the owner).
             </p>
           </div>
           <div>

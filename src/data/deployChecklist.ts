@@ -141,15 +141,27 @@ const MIGRATION_LAUNCH_ITEMS: ChecklistItem[] = [
   { id: 'p4-migrate-2', label: 'After the domain moves: old addresses spot-checked on the live domain, sitemap resubmitted in Search Console, its Pages report watched for 404s for two weeks' },
 ]
 
+// The dashboard's Billing page (left out for a side project without a Stripe customer)
+const BILLING_ITEM_IDS = new Set(['p1-20', 'p4-15', 'p4-16'])
+// Handing a site over to a client: nothing to hand over on a side project
+const CLIENT_HANDOFF_ITEM_IDS = new Set(['p2-7', 'p4-14', 'p4-29'])
+
 export interface DeployPhaseOptions {
   envItems: EnvVarItem[]
   isGrowth: boolean
   hasMigration: boolean
   usesDonations: boolean
+  billing: boolean
+  sideProject: boolean
 }
 
 export function buildDeployPhases(opts: DeployPhaseOptions): Phase[] {
-  const phases = BASE_PHASES.map(p => ({ ...p, items: [...p.items] }))
+  const phases = BASE_PHASES.map(p => ({
+    ...p,
+    items: p.items.filter(item =>
+      (opts.billing || !BILLING_ITEM_IDS.has(item.id)) &&
+      (!opts.sideProject || !CLIENT_HANDOFF_ITEM_IDS.has(item.id)))
+  }))
   const envPhase: Phase = {
     id: 'p-env',
     label: 'Environment Variables',
@@ -194,6 +206,8 @@ export function deployPhasesFromBuildConfig(buildConfigJson: string | undefined 
     isGrowth: config.project?.bundle === 'growth',
     hasMigration: !!config.migration,
     usesDonations: configUsesDonations(config),
+    billing: config.dashboard?.billing?.enabled !== false,
+    sideProject: !!config.project?.projectMode,
   })
 }
 

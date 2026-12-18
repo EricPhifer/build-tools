@@ -131,6 +131,7 @@ function exportedDashboardConfig(): DashboardConfig {
   return {
     ...dc,
     enabledWidgets: dc.enabledWidgets.filter(w => built.has(w)),
+    billing: { ...dc.billing, enabled: composition.billingEnabled },
     reports: { reviewCadence: dc.reports?.reviewCadence ?? defaultReviewCadence(composition.siteBuilder.bundle) },
     ...(minimal ? {
       enabledWidgets: dc.enabledWidgets.filter(w => w === 'links'),
@@ -149,6 +150,7 @@ const WIDGET_LABELS: Record<string, string> = {
 }
 
 // ─── Build config checklist ──────────────────────────────────────────────────
+const isSideProject = computed(() => composition.siteBuilder.projectMode)
 const checklist = computed(() => [
   { label: 'Client information set',           done: !!client.value?.name },
   { label: 'Brand colors configured',          done: !!client.value?.brandKit.colors.primary },
@@ -159,9 +161,12 @@ const checklist = computed(() => [
   { label: 'Content blocks assigned to pages', done: blockCount.value > 0 },
   { label: 'CMS schemas generated',            done: schemaCount.value > 0 },
   { label: 'Dashboard widgets configured',     done: enabledWidgetCount.value > 0 },
-  { label: 'Billing Stripe Customer ID set',   done: !!dashboardConfig.value.billing?.stripeCustomerId },
+  // A side project may have no Stripe customer (its Billing page is left out) and no Content Kit
+  ...(isSideProject.value ? [] : [
+    { label: 'Billing Stripe Customer ID set',   done: !!dashboardConfig.value.billing?.stripeCustomerId },
+  ]),
   // The minimal (Sustain) dashboard has no Content Kit, so it can't be required there
-  ...(dashboardConfig.value.profile === 'minimal' ? [] : [
+  ...(isSideProject.value || dashboardConfig.value.profile === 'minimal' ? [] : [
     { label: 'Content Kit configured',          done: !!(dashboardConfig.value.contentKit?.enabled && dashboardConfig.value.contentKit.sections.some(s => s.enabled)) },
   ]),
 ])
@@ -178,6 +183,8 @@ const PHASES = computed<Phase[]>(() => {
     isGrowth: composition.siteBuilder.bundle === 'growth',
     hasMigration: !!(migration?.existingSiteUrl || migration?.redirects?.length),
     usesDonations: composition.usesDonations,
+    billing: composition.billingEnabled,
+    sideProject: composition.siteBuilder.projectMode,
   })
 })
 
@@ -406,7 +413,7 @@ function buildExportConfig() {
     meta: {
       exportedAt:  new Date().toISOString(),
       version:     '1.0',
-      projectName: c?.name ?? composition.composition.name ?? 'Unnamed Project'
+      projectName: composition.composition.name || c?.name || 'Unnamed Project'
     },
     client: c ?? null,
     project: {
@@ -511,8 +518,12 @@ function handleComplete() {
   const sb = composition.siteBuilder
   const siteUrl = sb.envConfig.siteUrl || (c?.domain ? `https://${c.domain}` : `https://${primaryDomain.value}`)
 
+  // One entry per site: a client (or a side project's owner) can have several.
+  // Finishing the same site again updates its entry.
+  const existing = workflow.savedPortfolio.find(e =>
+    e.clientId === (c?.id ?? '') && e.domain === primaryDomain.value)
   const entry: PortfolioEntry = {
-    id:              c?.id ?? `project-${Date.now()}`,
+    id:              existing?.id ?? crypto.randomUUID(),
     clientId:        c?.id ?? '',
     clientName:      c?.name ?? composition.composition.name ?? 'Unnamed Client',
     projectName:     composition.composition.name || c?.name || 'Unnamed Project',
@@ -596,7 +607,7 @@ function buildDeltaConfig() {
     meta: {
       exportedAt:    new Date().toISOString(),
       version:       '1.0',
-      projectName:   c?.name ?? composition.composition.name ?? 'Unnamed Project',
+      projectName:   composition.composition.name || c?.name || 'Unnamed Project',
       deltaMode:     true,
       baseProject:   `${primaryDomain.value}`
     },

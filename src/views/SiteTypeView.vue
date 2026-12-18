@@ -19,15 +19,21 @@ const workflow = useWorkflowStore()
 
 const isProjectMode = computed(() => composition.siteBuilder.projectMode)
 
-const selected = ref<BusinessType | null>(composition.siteBuilder.businessType)
+const projectTypes  = BUSINESS_TYPES.filter(t => t.id.startsWith('project_'))
+const businessTypes = BUSINESS_TYPES.filter(t => !t.id.startsWith('project_'))
 
-// Filter the type list based on mode:
-// project mode → only project_* types | client mode → only non-project_* types
-const visibleTypes = computed(() =>
+// A side project can be a project type or an ordinary business (a shop, a nonprofit);
+// a client site only uses business types
+const typeGroups = computed(() =>
   isProjectMode.value
-    ? BUSINESS_TYPES.filter(t => t.id.startsWith('project_'))
-    : BUSINESS_TYPES.filter(t => !t.id.startsWith('project_'))
+    ? [{ label: 'Project types', types: projectTypes }, { label: 'Business types', types: businessTypes }]
+    : [{ label: '', types: businessTypes }]
 )
+
+const saved = composition.siteBuilder.businessType
+// A project type left over from a side project isn't offered for a client site
+const selected = ref<BusinessType | null>(
+  saved && (isProjectMode.value || !saved.startsWith('project_')) ? saved : null)
 
 const iconMap: Record<string, object> = {
   Wrench, Briefcase, Heart, Building2, Home, ShoppingBag, Palette, Monitor,
@@ -83,9 +89,15 @@ function confirm() {
       </p>
     </div>
 
+    <template v-for="group in typeGroups" :key="group.label">
+    <h2
+      v-if="group.label"
+      class="text-xs font-semibold uppercase tracking-widest mb-3"
+      :style="{ color: 'var(--theme-text-muted)' }"
+    >{{ group.label }}</h2>
     <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 mb-8">
       <button
-        v-for="type in visibleTypes"
+        v-for="type in group.types"
         :key="type.id"
         @click="selected = type.id"
         class="p-4 rounded-xl border-2 text-left transition-all"
@@ -112,6 +124,7 @@ function confirm() {
         </p>
       </button>
     </div>
+    </template>
 
     <div class="flex justify-between">
       <button

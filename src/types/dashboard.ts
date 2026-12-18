@@ -101,6 +101,7 @@ export interface ContentKitConfig {
 
 export interface BillingConfig {
   stripeCustomerId: string      // cus_xxx — links deployed dashboard to Stripe customer
+  enabled?: boolean             // set on export: false leaves the Billing page out (side project without a Stripe customer)
   showPendingCharges: boolean   // show pending invoices / ad-hoc charges section
   showOfflineInvoices: boolean  // include offline (Zelle/Check) invoices alongside Stripe
 }

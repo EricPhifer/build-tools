@@ -132,10 +132,14 @@ export const useWorkflowStore = defineStore('workflow', () => {
 
   // === Actions ===
   function setClient(client: ClientInfo) {
+    const previous = clientInfo.value
     clientInfo.value = client
-    // Sync project name to composition store
+    // The project is named for its public brand (a side project's own name under
+    // its owner), unless a name was typed in on purpose
     const composition = useCompositionStore()
-    composition.setProjectName(client.name)
+    const current = composition.composition.name
+    const followsClient = !current || current === previous?.name || current === previous?.brandName
+    if (followsClient) composition.setProjectName(client.brandName?.trim() || client.name)
     save()
   }
 

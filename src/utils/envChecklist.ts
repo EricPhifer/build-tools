@@ -30,13 +30,14 @@ export const ENV_SITE_LABELS: Record<EnvSite, string> = {
 // The subset of the export this needs
 export interface ChecklistConfig {
   client?: { domain?: string | null } | null
-  project?: { bundle?: string | null; businessType?: string | null } | null
+  project?: { bundle?: string | null; businessType?: string | null; projectMode?: boolean } | null
   auth?: { enabled?: boolean } | null
   site?: { pages?: Array<{ slots?: Record<string, Array<{ id?: string } | null> | null> | null }> | null } | null
   dashboard?: {
     submissionKinds?: unknown[]
     useGoogleAnalytics?: boolean
     profile?: string
+    billing?: { enabled?: boolean } | null
   } | null
 }
 
@@ -121,10 +122,12 @@ export function buildEnvChecklist(config: ChecklistConfig): EnvVarItem[] {
   add('dashboard', 'PIPELINE_FUNCTIONS_URL', 'functions', false, 'https://isyourwebsitegood.com/.netlify/functions')
   add('dashboard', 'PIPELINE_DASHBOARD_KEY', 'functions', true, "Pipeline → the client's ClientDetail page → Issue dashboard key")
   add('dashboard', 'PIPELINE_CLIENT_ID', 'functions', false, "the client's id in the Pipeline (already in the scaffolded .env)")
-  // Billing is on every tier, Sustain included
-  add('dashboard', 'STRIPE_CONFIG', 'functions', true, 'JSON {"secretKey","publishableKey","webhookSecret"} for the agency Stripe account')
-  add('dashboard', 'STRIPE_CUSTOMER_ID', 'functions', false, "the client's cus_… in Stripe")
-  add('dashboard', 'STRIPE_LEGACY_CUSTOMER_IDS', 'functions', false, 'older cus_… records, history only', true)
+  // Billing is on every tier, Sustain included; a side project without a Stripe customer leaves it out
+  if (dash.billing?.enabled !== false) {
+    add('dashboard', 'STRIPE_CONFIG', 'functions', true, 'JSON {"secretKey","publishableKey","webhookSecret"} for the agency Stripe account')
+    add('dashboard', 'STRIPE_CUSTOMER_ID', 'functions', false, "the client's cus_… in Stripe")
+    add('dashboard', 'STRIPE_LEGACY_CUSTOMER_IDS', 'functions', false, 'older cus_… records, history only', true)
+  }
   if (ga4) {
     add('dashboard', 'GA4_PROPERTY_ID', 'functions', false, 'GA4 → Admin → Property details (numeric, not the G- ID)')
     add('dashboard', 'GA4_CLIENT_EMAIL', 'functions', false, 'service account email with Viewer on the property')

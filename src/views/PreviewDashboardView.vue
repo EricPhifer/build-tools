@@ -28,6 +28,7 @@ const storedLogo   = savedLogo()
 const logoUrl      = computed(() => (route.query.logoUrl as string) || storedLogo)
 
 const config      = ref<DashboardConfig | null>(null)
+const showBilling = ref(true)
 const bundle      = ref<string | null>(null)
 const activePage  = ref('overview')
 const collapsed   = ref(false)   // desktop sidebar collapsed
@@ -132,7 +133,7 @@ const navItems = computed((): NavItem[] => {
     { id: 'reports', label: 'Monthly Reports', icon: FileBarChart }
   ]
   if (isMinimal.value) {
-    items.push({ id: 'billing', label: 'Billing', icon: CreditCard })
+    if (showBilling.value) items.push({ id: 'billing', label: 'Billing', icon: CreditCard })
     items.push({ id: 'contact', label: 'Contact & Support', icon: MessageSquare })
     items.push({ id: 'help', label: 'Help', icon: HelpCircle })
     return items
@@ -148,7 +149,7 @@ const navItems = computed((): NavItem[] => {
     (config.value?.enabledWidgets.includes('links') && config.value.links.some(l => l.title && l.url))
   if (hasResources)
     items.push({ id: 'resources', label: 'Resources', icon: BookOpen })
-  items.push({ id: 'billing', label: 'Billing', icon: CreditCard })
+  if (showBilling.value) items.push({ id: 'billing', label: 'Billing', icon: CreditCard })
   if (config.value?.contentKit?.enabled)
     items.push({ id: 'contentKit', label: 'Content Kit', icon: ClipboardList })
   items.push({ id: 'contact', label: 'Contact & Support', icon: MessageSquare })
@@ -177,7 +178,7 @@ const summaryCards = computed(() => {
     cards.push({ id: 'submissions', title: `${kinds.value.length} new ${kinds.value.length === 1 ? kinds.value[0]!.one : 'submissions'}`, icon: Inbox,
       sub: 'Review in Submissions' })
   if (isMinimal.value) {
-    cards.push({ id: 'billing', title: 'Billing', icon: CreditCard, sub: 'Manage subscription & payments' })
+    if (showBilling.value) cards.push({ id: 'billing', title: 'Billing', icon: CreditCard, sub: 'Manage subscription & payments' })
     cards.push({ id: 'contact', title: 'Contact & Support', icon: MessageSquare, sub: 'Get help from your developer' })
     return cards
   }
@@ -198,7 +199,7 @@ const summaryCards = computed(() => {
     if (linkCount > 0)  parts.push(`${linkCount} link${linkCount === 1 ? '' : 's'}`)
     cards.push({ id: 'resources', title: 'Resources', icon: BookOpen, sub: parts.join(' · ') })
   }
-  cards.push({ id: 'billing', title: 'Billing', icon: CreditCard,
+  if (showBilling.value) cards.push({ id: 'billing', title: 'Billing', icon: CreditCard,
     sub: 'Manage subscription & payments' })
   if (config.value?.contentKit?.enabled) {
     const enabledSections = config.value.contentKit.sections.filter(s => s.enabled).length
@@ -255,6 +256,8 @@ onMounted(() => {
       const parsed = JSON.parse(raw)
       config.value = parsed.dashboardConfig ?? null
       bundle.value = parsed.bundle ?? null
+      // Same rule as the export: a side project without a Stripe customer has no Billing page
+      showBilling.value = !parsed.projectMode || !!parsed.dashboardConfig?.billing?.stripeCustomerId?.trim()
     }
   } catch { /* ignore */ }
 })

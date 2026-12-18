@@ -437,6 +437,10 @@ export const useCompositionStore = defineStore('composition', () => {
   }
 
   // === Site Builder Actions ===
+  /** The dashboard's Billing page: every client site; a side project only with a Stripe customer */
+  const billingEnabled = computed(() =>
+    !siteBuilder.value.projectMode || !!siteBuilder.value.dashboardConfig.billing?.stripeCustomerId?.trim())
+
   function setProjectMode(enabled: boolean) {
     siteBuilder.value.projectMode = enabled
     saveSiteBuilder()
@@ -691,6 +695,7 @@ export const useCompositionStore = defineStore('composition', () => {
     isComplete,
     buildPages,
     usesDonations,
+    billingEnabled,
     setMigration,
     setProjectName,
     setHeader,
