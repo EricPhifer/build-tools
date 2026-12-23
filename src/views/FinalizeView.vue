@@ -131,7 +131,12 @@ function exportedDashboardConfig(): DashboardConfig {
   return {
     ...dc,
     enabledWidgets: dc.enabledWidgets.filter(w => built.has(w)),
-    billing: { ...dc.billing, enabled: composition.billingEnabled },
+    // Day Rate (basic) invoices per engagement, offline payments included
+    billing: {
+      ...dc.billing,
+      enabled: composition.billingEnabled,
+      ...(dc.profile === 'basic' ? { showOfflineInvoices: true } : {}),
+    },
     reports: { reviewCadence: dc.reports?.reviewCadence ?? defaultReviewCadence(composition.siteBuilder.bundle) },
     ...(minimal ? {
       enabledWidgets: dc.enabledWidgets.filter(w => w === 'links'),
@@ -185,6 +190,7 @@ const PHASES = computed<Phase[]>(() => {
     usesDonations: composition.usesDonations,
     billing: composition.billingEnabled,
     sideProject: composition.siteBuilder.projectMode,
+    basicDashboard: dashboardConfig.value.profile === 'basic',
   })
 })
 

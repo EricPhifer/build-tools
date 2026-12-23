@@ -143,6 +143,13 @@ const MIGRATION_LAUNCH_ITEMS: ChecklistItem[] = [
 
 // The dashboard's Billing page (left out for a side project without a Stripe customer)
 const BILLING_ITEM_IDS = new Set(['p1-20', 'p4-15', 'p4-16'])
+// Analytics and monthly reports: paid for by ongoing maintenance, not on a Day Rate (basic) dashboard
+const REPORT_ITEM_IDS = new Set(['p4-12', 'p4-20', 'p4-21', 'p4-22'])
+// Day Rate has no Submissions inbox, so its launch test checks email and Support only
+const BASIC_FORM_TEST: ChecklistItem = {
+  id: 'p4-27-basic',
+  label: 'One real contact form message sent and emailed. One real support request sent from the dashboard',
+}
 // Handing a site over to a client: nothing to hand over on a side project
 const CLIENT_HANDOFF_ITEM_IDS = new Set(['p2-7', 'p4-14', 'p4-29'])
 
@@ -153,14 +160,19 @@ export interface DeployPhaseOptions {
   usesDonations: boolean
   billing: boolean
   sideProject: boolean
+  /** Day Rate dashboard (profile 'basic') */
+  basicDashboard: boolean
 }
 
 export function buildDeployPhases(opts: DeployPhaseOptions): Phase[] {
   const phases = BASE_PHASES.map(p => ({
     ...p,
-    items: p.items.filter(item =>
-      (opts.billing || !BILLING_ITEM_IDS.has(item.id)) &&
-      (!opts.sideProject || !CLIENT_HANDOFF_ITEM_IDS.has(item.id)))
+    items: p.items
+      .filter(item =>
+        (opts.billing || !BILLING_ITEM_IDS.has(item.id)) &&
+        (!opts.sideProject || !CLIENT_HANDOFF_ITEM_IDS.has(item.id)) &&
+        (!opts.basicDashboard || !REPORT_ITEM_IDS.has(item.id)))
+      .map(item => (opts.basicDashboard && item.id === 'p4-27' ? BASIC_FORM_TEST : item))
   }))
   const envPhase: Phase = {
     id: 'p-env',
@@ -208,6 +220,7 @@ export function deployPhasesFromBuildConfig(buildConfigJson: string | undefined 
     usesDonations: configUsesDonations(config),
     billing: config.dashboard?.billing?.enabled !== false,
     sideProject: !!config.project?.projectMode,
+    basicDashboard: config.dashboard?.profile === 'basic',
   })
 }
 

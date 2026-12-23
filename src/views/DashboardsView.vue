@@ -984,15 +984,20 @@ const inputStyle = {
               <div class="flex items-center justify-between py-2">
                 <div>
                   <p class="text-sm font-medium" :style="{ color: 'var(--theme-text-primary)' }">Show Offline Invoices</p>
-                  <p class="text-xs mt-0.5" :style="{ color: 'var(--theme-text-muted)' }">Include offline payment invoices (Zelle/Check) alongside Stripe invoices.</p>
+                  <p class="text-xs mt-0.5" :style="{ color: 'var(--theme-text-muted)' }">
+                    {{ isBasic
+                      ? 'Always on for Day Rate: offline payments show under Billing.'
+                      : 'Include offline payment invoices (Zelle/Check) alongside Stripe invoices.' }}
+                  </p>
                 </div>
                 <button
+                  :disabled="isBasic"
                   @click="composition.setDashboardConfig({ billing: { ...config.billing, showOfflineInvoices: !config.billing.showOfflineInvoices } })"
-                  class="shrink-0 px-2.5 py-1 rounded-md text-xs font-medium transition-colors"
-                  :style="config.billing.showOfflineInvoices
+                  class="shrink-0 px-2.5 py-1 rounded-md text-xs font-medium transition-colors disabled:cursor-not-allowed"
+                  :style="config.billing.showOfflineInvoices || isBasic
                     ? { backgroundColor: 'var(--theme-primary)', color: 'var(--theme-text-inverse)' }
                     : { backgroundColor: 'var(--theme-bg-tertiary)', color: 'var(--theme-text-muted)' }"
-                >{{ config.billing.showOfflineInvoices ? 'On' : 'Off' }}</button>
+                >{{ config.billing.showOfflineInvoices || isBasic ? 'On' : 'Off' }}</button>
               </div>
             </div>
           </div>

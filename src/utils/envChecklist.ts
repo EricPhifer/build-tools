@@ -55,6 +55,8 @@ export function buildEnvChecklist(config: ChecklistConfig): EnvVarItem[] {
   const dash = config.dashboard ?? {}
   const inbox = (dash.submissionKinds ?? []).length > 0
   const ga4 = !!dash.useGoogleAnalytics
+  // Day Rate (basic): no analytics or monthly reports on the dashboard
+  const basic = dash.profile === 'basic'
   const items: EnvVarItem[] = []
   const add = (site: EnvSite, name: string, scope: EnvVarItem['scope'], secret: boolean, source: string, optional = false) =>
     items.push({ site, name, scope, secret, source, ...(optional ? { optional } : {}) })
@@ -128,7 +130,9 @@ export function buildEnvChecklist(config: ChecklistConfig): EnvVarItem[] {
     add('dashboard', 'STRIPE_CUSTOMER_ID', 'functions', false, "the client's cus_… in Stripe")
     add('dashboard', 'STRIPE_LEGACY_CUSTOMER_IDS', 'functions', false, 'older cus_… records, history only', true)
   }
-  if (ga4) {
+  if (basic) {
+    // nothing: the analytics and report variables below feed pages Day Rate doesn't have
+  } else if (ga4) {
     add('dashboard', 'GA4_PROPERTY_ID', 'functions', false, 'GA4 → Admin → Property details (numeric, not the G- ID)')
     add('dashboard', 'GA4_CLIENT_EMAIL', 'functions', false, 'service account email with Viewer on the property')
     add('dashboard', 'GA4_PRIVATE_KEY', 'functions', true, "that service account's private key, newlines as \\n")
@@ -138,7 +142,7 @@ export function buildEnvChecklist(config: ChecklistConfig): EnvVarItem[] {
     add('dashboard', 'ANALYTICS_HOSTNAME', 'functions', false, `${domain} (as listed in Simple Analytics, no sa. prefix)`)
     add('dashboard', 'PSI_API_KEY', 'functions', true, 'Google Cloud → PageSpeed Insights API key (anonymous requests are refused)')
   }
-  add('dashboard', 'CLIENT_TIMEZONE', 'functions', false, 'e.g. America/Denver, for calendar months in reports')
+  if (!basic) add('dashboard', 'CLIENT_TIMEZONE', 'functions', false, 'e.g. America/Denver, for calendar months in reports')
   add('dashboard', 'RESEND_API_KEY', 'functions', true, 'Resend → API Keys')
   add('dashboard', 'CONTACT_TO_EMAIL', 'functions', false, 'where support requests land')
   add('dashboard', 'CONTACT_FROM_EMAIL', 'functions', false, 'a verified Resend sender')
