@@ -160,19 +160,23 @@ const ALL_WIDGETS: WidgetMeta[] = [
   // the Studio. Only widgets the dashboard template builds are offered here.
 ]
 
-const isMinimal = computed(() => config.value.profile === 'minimal')
+// Minimal (Sustain) and Basic (Day Rate) share the trimmed-down setup;
+// Basic also drops Monthly Reports
+const isMinimal = computed(() => config.value.profile === 'minimal' || config.value.profile === 'basic')
+const isBasic = computed(() => config.value.profile === 'basic')
 
 // Minimal (Sustain) keeps only links on the overview and drops the Content Kit
 function setProfile(profile: DashboardProfile) {
   if (profile === config.value.profile) return
-  if (profile === 'minimal') {
+  if (profile === 'minimal' || profile === 'basic') {
     composition.setDashboardConfig({
       profile,
       enabledWidgets: ['links'],
       contentKit: { ...config.value.contentKit, enabled: false },
       submissionKinds: []
     })
-    if (activeTab.value !== 'widgets' && activeTab.value !== 'links' && activeTab.value !== 'reports' && activeTab.value !== 'billing') {
+    const allowed = profile === 'basic' ? ['widgets', 'links', 'billing'] : ['widgets', 'links', 'reports', 'billing']
+    if (!allowed.includes(activeTab.value)) {
       activeTab.value = 'widgets'
     }
   } else {
@@ -391,6 +395,7 @@ const inputStyle = {
         <!-- Standard Pages separator -->
         <p class="text-[10px] font-semibold uppercase tracking-wider pt-3 pb-1 px-3" :style="{ color: 'var(--theme-text-muted)' }">Standard Pages</p>
         <button
+          v-if="!isBasic"
           @click="activeTab = 'reports'"
           class="w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-sm font-medium text-left transition-colors"
           :style="activeTab === 'reports'
@@ -446,11 +451,12 @@ const inputStyle = {
         <template v-if="activeTab === 'widgets'">
           <div>
             <p class="text-xs font-medium mb-1.5" :style="{ color: 'var(--theme-text-secondary)' }">Dashboard profile</p>
-            <div class="grid grid-cols-2 gap-1.5">
+            <div class="grid grid-cols-3 gap-1.5">
               <button
                 v-for="opt in ([
                   { id: 'standard', label: 'Standard', hint: 'Starter · Foundation · Enrich · Growth' },
-                  { id: 'minimal', label: 'Minimal', hint: 'Sustain' }
+                  { id: 'minimal', label: 'Minimal', hint: 'Sustain' },
+                  { id: 'basic', label: 'Basic', hint: 'Day Rate' }
                 ] as const)"
                 :key="opt.id"
                 @click="setProfile(opt.id)"
@@ -463,7 +469,10 @@ const inputStyle = {
                 <p class="text-[11px]" :style="{ color: 'var(--theme-text-muted)' }">{{ opt.hint }}</p>
               </button>
             </div>
-            <p v-if="isMinimal" class="text-xs mt-2" :style="{ color: 'var(--theme-text-muted)' }">
+            <p v-if="isBasic" class="text-xs mt-2" :style="{ color: 'var(--theme-text-muted)' }">
+              Overview, Contact &amp; Support, Billing and Help only. No Monthly Reports, Analytics or Submissions: the Health Check report is emailed after each annual review day.
+            </p>
+            <p v-else-if="isMinimal" class="text-xs mt-2" :style="{ color: 'var(--theme-text-muted)' }">
               Overview with links, Monthly Reports, Contact &amp; Support, Billing and Help only.
             </p>
           </div>

@@ -114,7 +114,8 @@ const videosByCategory = computed(() => {
 // ─── Nav items ────────────────────────────────────────────────────────────────
 interface NavItem { id: string; label: string; icon: unknown }
 
-const isMinimal = computed(() => config.value?.profile === 'minimal')
+const isMinimal = computed(() => config.value?.profile === 'minimal' || config.value?.profile === 'basic')
+const isBasic = computed(() => config.value?.profile === 'basic')
 const kinds = computed(() => isMinimal.value ? [] : (config.value?.submissionKinds ?? []))
 const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1)
 
@@ -130,7 +131,7 @@ const sampleSubmissions = computed(() => {
 const navItems = computed((): NavItem[] => {
   const items: NavItem[] = [
     { id: 'overview', label: 'Overview', icon: LayoutDashboard },
-    { id: 'reports', label: 'Monthly Reports', icon: FileBarChart }
+    ...(isBasic.value ? [] : [{ id: 'reports', label: 'Monthly Reports', icon: FileBarChart }])
   ]
   if (isMinimal.value) {
     if (showBilling.value) items.push({ id: 'billing', label: 'Billing', icon: CreditCard })
@@ -172,8 +173,9 @@ const quickActions = computed(() =>
 const summaryCards = computed(() => {
   if (!config.value) return []
   const cards: { id: string; title: string; sub: string; icon: unknown }[] = []
-  cards.push({ id: 'reports', title: `${sampleReport.value.month} report`, icon: FileBarChart,
-    sub: `${sampleReport.value.visits} visits · speed ${sampleReport.value.phone.speed}/100` })
+  if (!isBasic.value)
+    cards.push({ id: 'reports', title: `${sampleReport.value.month} report`, icon: FileBarChart,
+      sub: `${sampleReport.value.visits} visits · speed ${sampleReport.value.phone.speed}/100` })
   if (kinds.value.length)
     cards.push({ id: 'submissions', title: `${kinds.value.length} new ${kinds.value.length === 1 ? kinds.value[0]!.one : 'submissions'}`, icon: Inbox,
       sub: 'Review in Submissions' })

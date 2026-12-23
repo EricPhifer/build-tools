@@ -125,7 +125,7 @@ const contentEditorCount = computed(() => dashboardConfig.value.contentEditors.f
 // Resolves the bundle-default review cadence and enforces the minimal (Sustain) profile
 function exportedDashboardConfig(): DashboardConfig {
   const dc = dashboardConfig.value
-  const minimal = dc.profile === 'minimal'
+  const minimal = dc.profile === 'minimal' || dc.profile === 'basic'
   // Saved builds may still list the retired Growth widgets (never built)
   const built = new Set(['analytics', 'tutorials', 'links', 'contentEditor', 'contentEditors'])
   return {
@@ -166,7 +166,7 @@ const checklist = computed(() => [
     { label: 'Billing Stripe Customer ID set',   done: !!dashboardConfig.value.billing?.stripeCustomerId },
   ]),
   // The minimal (Sustain) dashboard has no Content Kit, so it can't be required there
-  ...(isSideProject.value || dashboardConfig.value.profile === 'minimal' ? [] : [
+  ...(isSideProject.value || dashboardConfig.value.profile === 'minimal' || dashboardConfig.value.profile === 'basic' ? [] : [
     { label: 'Content Kit configured',          done: !!(dashboardConfig.value.contentKit?.enabled && dashboardConfig.value.contentKit.sections.some(s => s.enabled)) },
   ]),
 ])

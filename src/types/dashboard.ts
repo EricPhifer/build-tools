@@ -138,7 +138,9 @@ export const SUBMISSION_KIND_PRESETS: SubmissionKind[] = [
 ]
 
 // 'minimal' (Sustain): Overview with links, Reports, Support, Billing, Help — nothing else
-export type DashboardProfile = 'standard' | 'minimal'
+// 'basic' (Day Rate): Overview, Support, Billing, Help — no reports (those come with
+// ongoing maintenance; Day Rate gets a Health Check report after each annual review day)
+export type DashboardProfile = 'standard' | 'minimal' | 'basic'
 
 export interface DashboardConfig {
   profile: DashboardProfile
